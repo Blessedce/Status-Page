@@ -7,7 +7,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use App\Mail\NewUserCredentialsMail;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Auth;
@@ -21,13 +20,9 @@ class SettingsController extends Controller
      */
     public function __construct()
     {
+        // Only require the user to be logged in.
+        // Removed the admin authorization check.
         $this->middleware('auth');
-        $this->middleware(function ($request, $next) {
-            if (!Auth::user()->is_admin) {
-                return redirect()->route('dashboard')->with('error', 'Unauthorized access.');
-            }
-            return $next($request);
-        });
     }
 
     /**
@@ -43,9 +38,6 @@ class SettingsController extends Controller
 
     /**
      * Update user settings.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function update(Request $request)
     {
@@ -60,9 +52,6 @@ class SettingsController extends Controller
 
     /**
      * Store a new notification email.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function storeEmail(Request $request)
     {
@@ -98,9 +87,6 @@ class SettingsController extends Controller
 
     /**
      * Remove a notification email.
-     *
-     * @param \App\Models\NotificationEmail $email
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function destroyEmail(NotificationEmail $email)
     {
@@ -122,9 +108,6 @@ class SettingsController extends Controller
 
     /**
      * Store a new user.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function storeUser(Request $request)
     {
@@ -142,7 +125,6 @@ class SettingsController extends Controller
         }
 
         try {
-            // This is to store the raw password before hashing for email sending
             $rawPassword = $request->password;
 
             $user = User::create([
@@ -152,7 +134,6 @@ class SettingsController extends Controller
                 'is_admin' => $request->has('is_admin'),
             ]);
 
-            // Send email with login credentials
             Mail::to($user->email)->send(new NewUserCredentialsMail($user, $rawPassword));
 
             return redirect()->route('settings')
@@ -171,9 +152,6 @@ class SettingsController extends Controller
 
     /**
      * Edit a user.
-     *
-     * @param \App\Models\User $user
-     * @return \Illuminate\View\View
      */
     public function editUser(User $user)
     {
@@ -183,10 +161,6 @@ class SettingsController extends Controller
 
     /**
      * Update a user.
-     *
-     * @param \Illuminate\Http\Request $request
-     * @param \App\Models\User $user
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function updateUser(Request $request, User $user)
     {
@@ -206,9 +180,11 @@ class SettingsController extends Controller
         try {
             $user->name = $request->name;
             $user->email = $request->email;
+
             if ($request->filled('password')) {
                 $user->password = Hash::make($request->password);
             }
+
             $user->is_admin = $request->has('is_admin');
             $user->save();
 
@@ -228,13 +204,9 @@ class SettingsController extends Controller
 
     /**
      * Delete a user.
-     *
-     * @param \App\Models\User $user
-     * @return \Illuminate\Http\RedirectResponse
      */
     public function destroyUser(User $user)
     {
-        // This is to prevent an admin from deleting themselves
         if ($user->id === Auth::id()) {
             return redirect()->route('settings')
                 ->with('error', 'You cannot delete your own account.');

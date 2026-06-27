@@ -29,7 +29,7 @@
                 </div>
 
                 <div class="flex justify-between items-center">
-                    <a href="{{ route('password.request') }}" class="text-blue-500 hover:underline text-sm">Forgot your password?</a>
+                    {{-- <a href="{{ route('password.request') }}" class="text-blue-500 hover:underline text-sm">Forgot your password?</a> --}}
                 </div>
 
                 <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 transition">
